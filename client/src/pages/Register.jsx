@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useUser } from '../contexts/UserContexts';
+import PasswordInput from '../components/PasswordInput';
 import '../components/css/auth.css';
 
 const Register = () => {
@@ -96,10 +97,10 @@ const Register = () => {
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
-            <input
-              type="password"
+            <PasswordInput
               id="password"
               name="password"
+              autoComplete="new-password"
               value={formData.password}
               onChange={handleChange}
               required
@@ -109,10 +110,11 @@ const Register = () => {
 
           <div className="form-group">
             <label htmlFor="confirmPassword">Confirm Password</label>
-            <input
-              type="password"
+            <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
+              autoComplete="new-password"
+              visibilityLabel="password confirmation"
               value={formData.confirmPassword}
               onChange={handleChange}
               required
