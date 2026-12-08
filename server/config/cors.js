@@ -1,18 +1,23 @@
+const PRODUCTION_FRONTEND_ORIGIN = 'https://tempora-fullstack.vercel.app';
+
 const getAllowedOrigins = () => {
   const configuredOrigins = process.env.CORS_ORIGINS
     ?.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  if (process.env.NODE_ENV === 'production') {
+    return [...new Set([
+      PRODUCTION_FRONTEND_ORIGIN,
+      ...(configuredOrigins || [])
+    ])];
+  }
+
   if (configuredOrigins?.length) {
     return configuredOrigins;
   }
 
-  if (process.env.NODE_ENV !== 'production') {
-    return ['http://localhost:3500'];
-  }
-
-  return [];
+  return ['http://localhost:3500'];
 };
 
 const createCorsOptions = () => {
