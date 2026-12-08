@@ -23,6 +23,7 @@ exports.register = async (req, res, next) => {
     if (userExists) {
       return res.status(400).json({
         success: false,
+        code: 'EMAIL_ALREADY_EXISTS',
         message: 'El usuario ya existe con ese email'
       });
     }

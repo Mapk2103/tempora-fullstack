@@ -46,8 +46,14 @@ const Register = () => {
       };
       await register(registerData);
       navigate('/');
-    } catch {
-      setError('Unable to create your account. Please review your details.');
+    } catch (error) {
+      if (error.response?.data?.code === 'EMAIL_ALREADY_EXISTS') {
+        setError('An account with this email already exists. Please log in.');
+      } else if (!error.response) {
+        setError('Unable to reach the server. Please check your connection and try again.');
+      } else {
+        setError('Unable to create your account. Please review your details.');
+      }
     } finally {
       setLoading(false);
     }
@@ -59,7 +65,7 @@ const Register = () => {
         <h2>Create Account</h2>
         <p className="auth-subtitle">Join the Témpora community</p>
 
-        {error && <div className="error-message">{error}</div>}
+        {error && <div className="error-message" role="alert">{error}</div>}
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
