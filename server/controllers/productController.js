@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 
 const isValidProductId = (id) => mongoose.isValidObjectId(id);
 
-exports.getAllProducts = async (req, res) => {
+exports.getAllProducts = async (req, res, next) => {
   try {
     const products = await Product.find({ isActive: true })
       .select('name description price image category stock features createdAt')
@@ -18,15 +18,11 @@ exports.getAllProducts = async (req, res) => {
       products
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al obtener productos',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.getProduct = async (req, res) => {
+exports.getProduct = async (req, res, next) => {
   try {
     if (!isValidProductId(req.params.id)) {
       return res.status(400).json({
@@ -52,15 +48,11 @@ exports.getProduct = async (req, res) => {
       product
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al obtener producto',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.createProduct = async (req, res) => {
+exports.createProduct = async (req, res, next) => {
   try {
     const { name, description, price, image, category, stock, features } = req.body;
 
@@ -87,15 +79,11 @@ exports.createProduct = async (req, res) => {
       product
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al crear producto',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.updateProduct = async (req, res) => {
+exports.updateProduct = async (req, res, next) => {
   try {
     if (!isValidProductId(req.params.id)) {
       return res.status(400).json({
@@ -126,15 +114,11 @@ exports.updateProduct = async (req, res) => {
       product
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al actualizar producto',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.deleteProduct = async (req, res) => {
+exports.deleteProduct = async (req, res, next) => {
   try {
     if (!isValidProductId(req.params.id)) {
       return res.status(400).json({
@@ -161,10 +145,6 @@ exports.deleteProduct = async (req, res) => {
       message: 'Producto eliminado exitosamente'
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al eliminar producto',
-      error: error.message
-    });
+    next(error);
   }
 };

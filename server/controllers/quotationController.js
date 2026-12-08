@@ -45,7 +45,7 @@ exports.estimateQuotation = async (req, res, next) => {
   }
 };
 
-exports.createQuotation = async (req, res) => {
+exports.createQuotation = async (req, res, next) => {
   try {
     const validation = validateQuotationInput(req.body);
 
@@ -84,15 +84,11 @@ exports.createQuotation = async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al crear cotización',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.getMyQuotations = async (req, res) => {
+exports.getMyQuotations = async (req, res, next) => {
   try {
     const quotations = await Quotation.find({ user: req.user.id })
       .sort({ createdAt: -1 })
@@ -104,15 +100,11 @@ exports.getMyQuotations = async (req, res) => {
       quotations
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al obtener cotizaciones',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.getAllQuotations = async (req, res) => {
+exports.getAllQuotations = async (req, res, next) => {
   try {
     const quotations = await Quotation.find()
       .sort({ createdAt: -1 })
@@ -124,15 +116,11 @@ exports.getAllQuotations = async (req, res) => {
       quotations
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al obtener cotizaciones',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.getQuotation = async (req, res) => {
+exports.getQuotation = async (req, res, next) => {
   try {
     const quotation = await Quotation.findById(req.params.id)
       .populate('user', 'name email');
@@ -156,15 +144,11 @@ exports.getQuotation = async (req, res) => {
       quotation
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al obtener cotización',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.updateQuotation = async (req, res) => {
+exports.updateQuotation = async (req, res, next) => {
   try {
     const { status, adminNotes } = req.body;
 
@@ -187,15 +171,11 @@ exports.updateQuotation = async (req, res) => {
       quotation
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al actualizar cotización',
-      error: error.message
-    });
+    next(error);
   }
 };
 
-exports.deleteQuotation = async (req, res) => {
+exports.deleteQuotation = async (req, res, next) => {
   try {
     const quotation = await Quotation.findById(req.params.id);
 
@@ -220,10 +200,6 @@ exports.deleteQuotation = async (req, res) => {
       message: 'Cotización eliminada exitosamente'
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error al eliminar cotización',
-      error: error.message
-    });
+    next(error);
   }
 };

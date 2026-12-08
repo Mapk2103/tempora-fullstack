@@ -6,7 +6,19 @@ const notFound = (req, res) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || err.status || 500;
+  let message = err.message;
+
+  if (err.name === 'ValidationError') {
+    statusCode = 400;
+    message = Object.values(err.errors).map((error) => error.message).join('; ');
+  } else if (err.name === 'CastError') {
+    statusCode = 400;
+    message = 'Identificador o valor inválido';
+  } else if (err.code === 11000) {
+    statusCode = 400;
+    message = 'Ya existe un registro con esos datos';
+  }
 
   if (statusCode >= 500) {
     console.error(err.stack || err.message);
@@ -16,7 +28,7 @@ const errorHandler = (err, req, res, next) => {
 
   res.status(statusCode).json({
     success: false,
-    message: statusCode === 500 ? 'Algo salio mal en el servidor' : err.message,
+    message: statusCode >= 500 ? 'Algo salio mal en el servidor' : message,
     ...(process.env.NODE_ENV === 'development' && statusCode === 500
       ? { error: err.message }
       : {})
