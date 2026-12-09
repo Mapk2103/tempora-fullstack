@@ -1,0 +1,15 @@
+.session-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--color-navy);
+  color: var(--color-grey-light);
+  border-bottom: 1px solid var(--color-gold);
+}
+
+.session-notice p {
+  margin: 0;
+}

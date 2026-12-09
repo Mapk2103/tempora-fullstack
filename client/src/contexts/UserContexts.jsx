@@ -6,9 +6,10 @@ import React, {
   useRef,
   useState
 } from 'react';
-import { authAPI, marketAPI } from '../services/api';
+import { authAPI, marketAPI, subscribeSessionExpired } from '../services/api';
 
 const UserContext = createContext();
+const signedOutUser = { isLoggedIn: false, id: null, name: '', email: '', role: 'user' };
 
 export const useUser = () => {
   const context = useContext(UserContext);
@@ -19,19 +20,16 @@ export const useUser = () => {
 };
 
 export const UserProvider = ({ children }) => {
-  const [user, setUser] = useState({
-    isLoggedIn: false,
-    id: null,
-    name: '',
-    email: '',
-    role: 'user'
-  });
+  const [user, setUser] = useState(signedOutUser);
 
   const [goldPrice, setGoldPrice] = useState(null);
   const [goldLoading, setGoldLoading] = useState(true);
   const [goldUpdatedAt, setGoldUpdatedAt] = useState(null);
   const [goldCached, setGoldCached] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState('');
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const sessionRequestRef = useRef(0);
   const [error, setError] = useState(null);
   const goldRequestRef = useRef(null);
 
@@ -76,74 +74,74 @@ export const UserProvider = ({ children }) => {
     }
   }, []);
 
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
+    const requestId = ++sessionRequestRef.current;
     const token = localStorage.getItem('token');
-    if (token) {
-      try {
-        const response = await authAPI.getMe();
-        setUser({
-          isLoggedIn: true,
-          id: response.data.user.id,
-          name: response.data.user.name,
-          email: response.data.user.email,
-          role: response.data.user.role
-        });
-      } catch (error) {
-        localStorage.removeItem('token');
-        setUser({
-          isLoggedIn: false,
-          id: null,
-          name: '',
-          email: '',
-          role: 'user'
-        });
-      }
+    setSessionError('');
+    if (!token) {
+      setUser(signedOutUser);
+      setLoading(false);
+      return;
     }
+    setLoading(true);
+    try {
+      const response = await authAPI.getMe();
+      if (requestId !== sessionRequestRef.current || localStorage.getItem('token') !== token) return;
+      setUser({ isLoggedIn: true, ...response.data.user });
+    } catch (error) {
+      if (requestId !== sessionRequestRef.current || localStorage.getItem('token') !== token) return;
+      // The API interceptor handles 401. Connectivity/server errors keep the token.
+      setSessionError('We could not verify your session. Please try again.');
+    } finally {
+      if (requestId === sessionRequestRef.current) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const sessionRequests = sessionRequestRef;
+    const unsubscribe = subscribeSessionExpired(() => {
+      ++sessionRequests.current;
+      setUser(signedOutUser);
+      setSessionError('');
+      setSessionExpired(true);
+      setLoading(false);
+    });
+    checkAuth();
+    return () => {
+      unsubscribe();
+      ++sessionRequests.current;
+    };
+  }, [checkAuth]);
+
+  const completeAuthentication = ({ token, user: userInfo }) => {
+    ++sessionRequestRef.current;
+    localStorage.setItem('token', token);
+    setUser({ isLoggedIn: true, ...userInfo });
+    setSessionError('');
+    setSessionExpired(false);
     setLoading(false);
   };
 
-  useEffect(() => {
-    checkAuth();
-  }, []);
-
   const register = async (userData) => {
     const response = await authAPI.register(userData);
-    const { token, user: userInfo } = response.data;
-
-    localStorage.setItem('token', token);
-    setUser({
-      isLoggedIn: true,
-      id: userInfo.id,
-      name: userInfo.name,
-      email: userInfo.email,
-      role: userInfo.role
-    });
+    completeAuthentication(response.data);
   };
 
   const login = async (credentials) => {
     const response = await authAPI.login(credentials);
-    const { token, user: userInfo } = response.data;
-
-    localStorage.setItem('token', token);
-    setUser({
-      isLoggedIn: true,
-      id: userInfo.id,
-      name: userInfo.name,
-      email: userInfo.email,
-      role: userInfo.role
-    });
+    completeAuthentication(response.data);
   };
 
   const logout = () => {
+    ++sessionRequestRef.current;
     localStorage.removeItem('token');
-    setUser({
-      isLoggedIn: false,
-      id: null,
-      name: '',
-      email: '',
-      role: 'user'
-    });
+    setUser(signedOutUser);
+    setSessionError('');
+    setSessionExpired(false);
+    setLoading(false);
   };
+
+  const acknowledgeSessionExpired = useCallback(() => setSessionExpired(false), []);
 
   const value = {
     user,
@@ -152,6 +150,10 @@ export const UserProvider = ({ children }) => {
     goldUpdatedAt,
     goldCached,
     loading,
+    sessionError,
+    sessionExpired,
+    checkAuth,
+    acknowledgeSessionExpired,
     error,
     register,
     login,

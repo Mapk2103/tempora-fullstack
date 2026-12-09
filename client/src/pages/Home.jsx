@@ -16,7 +16,7 @@ const formatPrice = (price) => new Intl.NumberFormat('en-US', {
 }).format(price);
 
 const Home = () => {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['products'],
     queryFn: async () => {
       const response = await productsAPI.getAll();
@@ -50,6 +50,17 @@ const Home = () => {
           </Link>
         </div>
 
+        {error && (
+          <div className="featured-state" role="alert">
+            <p>We could not load the featured pieces. Please try again.</p>
+            <button type="button" onClick={() => refetch()} disabled={isFetching}>
+              {isFetching ? 'Loading...' : 'Try Again'}
+            </button>
+          </div>
+        )}
+        {!isLoading && !error && featuredProducts.length === 0 && (
+          <p className="featured-state">No products are currently available.</p>
+        )}
         <div className="featured-grid">
           {isLoading
             ? [1, 2, 3].map((item) => (

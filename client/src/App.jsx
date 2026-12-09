@@ -14,6 +14,7 @@ import NotFound from './pages/NotFound';
 import ProtectedRoute from './components/ProtectedRoute';
 import Footer from './components/Footer';
 import UpdateNotice from './components/UpdateNotice';
+import SessionNotice from './components/SessionNotice';
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
         <div className="App">
           <Navbar />
           <UpdateNotice />
+          <SessionNotice />
           <Routes>
             <Route path="/" element={
               <>

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useUser } from '../contexts/UserContexts';
 import PasswordInput from '../components/PasswordInput';
 import '../components/css/auth.css';
 
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useUser();
   const [formData, setFormData] = useState({
     email: '',
@@ -29,8 +30,10 @@ const Login = () => {
     try {
       await login(formData);
       navigate('/');
-    } catch {
-      setError('Unable to log in. Please check your email and password.');
+    } catch (error) {
+      setError(error.response?.status === 401
+        ? 'Unable to log in. Please check your email and password.'
+        : 'Unable to reach the login service. Please try again shortly.');
     } finally {
       setLoading(false);
     }
@@ -42,7 +45,10 @@ const Login = () => {
         <h2>Log In</h2>
         <p className="auth-subtitle">Welcome back to Témpora</p>
 
-        {error && <div className="error-message">{error}</div>}
+        {location.state?.sessionExpired && (
+          <p role="status">Your session has expired. Please log in again.</p>
+        )}
+        {error && <div className="error-message" role="alert">{error}</div>}
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">

@@ -34,11 +34,14 @@ const ProductDetail = () => {
   }
 
   if (error || !product) {
+    const unavailable = !error || [400, 404].includes(error.response?.status);
     return (
       <main className="page-state">
         <span className="eyebrow">The Témpora Collection</span>
-        <h1>This piece is unavailable</h1>
-        <p>The product may have changed or may no longer be part of the collection.</p>
+        <h1>{unavailable ? 'This piece is unavailable' : 'We could not load this piece'}</h1>
+        <p>{unavailable
+          ? 'The product may have changed or may no longer be part of the collection.'
+          : 'The service is temporarily unavailable. Please try again.'}</p>
         <div className="state-actions">
           <button type="button" onClick={() => refetch()}>Try Again</button>
           <Link to="/productos" className="primary-link">Back to Collection</Link>

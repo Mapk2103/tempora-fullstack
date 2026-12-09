@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { productsAPI } from '../services/api';
 import {
   handleProductImageError,
@@ -8,6 +9,7 @@ import { getProductCategory } from '../utils/productContent';
 import '../components/css/admin.css';
 
 const Admin = () => {
+  const queryClient = useQueryClient();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -22,6 +24,7 @@ const Admin = () => {
     features: ''
   });
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [success, setSuccess] = useState('');
 
   useEffect(() => {
@@ -29,11 +32,13 @@ const Admin = () => {
   }, []);
 
   const fetchProducts = async () => {
+    setLoading(true);
+    setLoadError('');
     try {
       const response = await productsAPI.getAll();
       setProducts(response.data.products);
     } catch (err) {
-      setError('Unable to load products');
+      setLoadError('Unable to load products. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -81,6 +86,8 @@ const Admin = () => {
         setSuccess('Product created successfully');
       }
 
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product'] });
       fetchProducts();
       resetForm();
     } catch {
@@ -107,6 +114,8 @@ const Admin = () => {
       try {
         await productsAPI.delete(id);
         setSuccess('Product deleted successfully');
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+        queryClient.invalidateQueries({ queryKey: ['product'] });
         fetchProducts();
       } catch (err) {
         setError('Unable to delete the product');
@@ -116,6 +125,16 @@ const Admin = () => {
 
   if (loading) {
     return <div className="loading">Loading...</div>;
+  }
+
+  if (loadError) {
+    return (
+      <div className="admin-container">
+        <h1>Administration Panel</h1>
+        <div className="message error" role="alert">{loadError}</div>
+        <button type="button" onClick={fetchProducts}>Try Again</button>
+      </div>
+    );
   }
 
   return (

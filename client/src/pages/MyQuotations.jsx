@@ -12,6 +12,8 @@ const MyQuotations = () => {
   }, []);
 
   const fetchQuotations = async () => {
+    setLoading(true);
+    setError('');
     try {
       const response = await quotationsAPI.getMyQuotations();
       setQuotations(response.data.quotations);
@@ -46,11 +48,19 @@ const MyQuotations = () => {
     return <div className="loading">Loading valuations...</div>;
   }
 
+  if (error) {
+    return (
+      <div className="quotations-container">
+        <h1>My Valuations</h1>
+        <div className="error-message" role="alert">{error}. Please try again.</div>
+        <button type="button" onClick={fetchQuotations}>Try Again</button>
+      </div>
+    );
+  }
+
   return (
     <div className="quotations-container">
       <h1>My Valuations</h1>
-
-      {error && <div className="error-message">{error}</div>}
 
       {quotations.length === 0 ? (
         <div className="no-quotations">

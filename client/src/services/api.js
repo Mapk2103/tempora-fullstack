@@ -1,9 +1,16 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || '/api';
+const API_URL = import.meta.env?.VITE_API_URL || '/api';
+const sessionExpiredListeners = new Set();
+
+export const subscribeSessionExpired = (listener) => {
+  sessionExpiredListeners.add(listener);
+  return () => sessionExpiredListeners.delete(listener);
+};
 
 const api = axios.create({
   baseURL: API_URL,
+  timeout: 20000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -11,7 +18,8 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = config.skipSession ? null : localStorage.getItem('token');
+    config.sessionToken = token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -22,9 +30,23 @@ api.interceptors.request.use(
   }
 );
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const rejectedToken = error.config?.sessionToken;
+    // A delayed response from an old login must not invalidate a newer session.
+    if (error.response?.status === 401 && rejectedToken
+      && localStorage.getItem('token') === rejectedToken) {
+      localStorage.removeItem('token');
+      sessionExpiredListeners.forEach((listener) => listener());
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const authAPI = {
-  register: (userData) => api.post('/auth/register', userData),
-  login: (credentials) => api.post('/auth/login', credentials),
+  register: (userData) => api.post('/auth/register', userData, { skipSession: true }),
+  login: (credentials) => api.post('/auth/login', credentials, { skipSession: true }),
   getMe: () => api.get('/auth/me')
 };
 
