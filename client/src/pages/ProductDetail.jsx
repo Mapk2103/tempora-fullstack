@@ -16,8 +16,10 @@ const ProductDetail = () => {
   const { id } = useParams();
   const { data: product, isLoading, error, refetch } = useQuery({
     queryKey: ['product', id],
-    queryFn: async () => {
-      const response = await productsAPI.getOne(id);
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    queryFn: async ({ signal }) => {
+      const response = await productsAPI.getOne(id, { signal });
       return response.data.product;
     },
     retry: false

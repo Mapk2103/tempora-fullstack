@@ -18,8 +18,10 @@ const formatPrice = (price) => new Intl.NumberFormat('en-US', {
 const Home = () => {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['products'],
-    queryFn: async () => {
-      const response = await productsAPI.getAll();
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    queryFn: async ({ signal }) => {
+      const response = await productsAPI.getAll({ signal });
       return response.data.products;
     }
   });

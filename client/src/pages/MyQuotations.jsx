@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog';
 import { quotationsAPI } from '../services/api';
 import '../components/css/quotations.css';
 
@@ -6,6 +7,30 @@ const MyQuotations = () => {
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [success, setSuccess] = useState('');
+  const deletePending = useRef(false);
+
+  const handleDelete = async () => {
+    if (!pendingDelete || deletePending.current) return;
+    deletePending.current = true;
+    setDeleting(true);
+    setDeleteError('');
+    setSuccess('');
+    try {
+      await quotationsAPI.delete(pendingDelete._id);
+      setQuotations((items) => items.filter((item) => item._id !== pendingDelete._id));
+      setPendingDelete(null);
+      setSuccess('Valuation deleted successfully');
+    } catch {
+      setDeleteError('Unable to delete the valuation. Please try again.');
+    } finally {
+      deletePending.current = false;
+      setDeleting(false);
+    }
+  };
 
   useEffect(() => {
     fetchQuotations();
@@ -62,6 +87,14 @@ const MyQuotations = () => {
     <div className="quotations-container">
       <h1>My Valuations</h1>
 
+      {success && <p role="status">{success}</p>}
+      {pendingDelete && (
+        <ConfirmDeleteDialog title="Delete valuation?" busy={deleting} error={deleteError}
+          onCancel={() => setPendingDelete(null)} onConfirm={handleDelete}>
+          Delete the {pendingDelete.weight}g / {pendingDelete.purity} valuation
+          (${pendingDelete.estimatedValue.toFixed(2)})? This cannot be undone.
+        </ConfirmDeleteDialog>
+      )}
       {quotations.length === 0 ? (
         <div className="no-quotations">
           <h2>You have no saved valuations</h2>
@@ -103,6 +136,11 @@ const MyQuotations = () => {
                 <span className="value-label">Estimated Value:</span>
                 <span className="value-amount">${quotation.estimatedValue.toFixed(2)}</span>
               </div>
+
+              <button type="button" className="quotation-delete" onClick={() => {
+                setDeleteError('');
+                setPendingDelete(quotation);
+              }}>Delete Valuation</button>
 
               {quotation.adminNotes && (
                 <div className="admin-notes">

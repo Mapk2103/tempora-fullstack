@@ -10,7 +10,7 @@ exports.getAllProducts = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    res.set('Cache-Control', 'no-cache');
+    res.set('Cache-Control', 'no-store');
 
     res.status(200).json({
       success: true,
@@ -23,6 +23,7 @@ exports.getAllProducts = async (req, res, next) => {
 };
 
 exports.getProduct = async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
   try {
     if (!isValidProductId(req.params.id)) {
       return res.status(400).json({

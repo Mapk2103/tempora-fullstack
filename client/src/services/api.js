@@ -51,8 +51,8 @@ export const authAPI = {
 };
 
 export const productsAPI = {
-  getAll: () => api.get('/products'),
-  getOne: (id) => api.get(`/products/${id}`),
+  getAll: (config) => api.get('/products', config),
+  getOne: (id, config) => api.get(`/products/${id}`, config),
   create: (productData) => api.post('/products', productData),
   update: (id, productData) => api.put(`/products/${id}`, productData),
   delete: (id) => api.delete(`/products/${id}`)

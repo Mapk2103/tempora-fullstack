@@ -1,0 +1,30 @@
+.confirm-delete-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 28px;
+  border: 1px solid #d6b86a;
+  border-radius: 12px;
+  color: #fff;
+  background: #16263e;
+  box-shadow: 0 20px 80px #0008;
+}
+.confirm-delete-dialog::backdrop { background: #000b; }
+.confirm-delete-dialog h2 { color: #d6b86a; margin: 0 0 16px; }
+.confirm-delete-dialog p { line-height: 1.6; overflow-wrap: anywhere; }
+.confirm-delete-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+.confirm-delete-actions button, .quotation-delete {
+  padding: 10px 18px;
+  border: 1px solid #d6b86a;
+  border-radius: 6px;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}
+.confirm-delete-actions .confirm-delete-submit { background: #a62e35; border-color: #ff8d94; }
+.confirm-delete-actions button:focus-visible, .quotation-delete:focus-visible { outline: 3px solid #d6b86a; outline-offset: 3px; }
+.confirm-delete-actions button:disabled { opacity: .6; cursor: wait; }
+.confirm-delete-dialog .delete-error { color: #ffb9bd; }
+.quotation-delete { margin-top: 20px; border-color: #ff8d94; color: #ffb9bd; }

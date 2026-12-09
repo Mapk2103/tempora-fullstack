@@ -23,7 +23,7 @@ export const resolveProductImage = (image) => {
 };
 
 export const handleProductImageError = (event) => {
-  if (event.currentTarget.src !== fallbackProductImage) {
+  if (event.currentTarget.src !== new URL(fallbackProductImage, window.location.href).href) {
     event.currentTarget.src = fallbackProductImage;
   }
 };

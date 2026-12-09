@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import React, { useState, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog';
+import { syncProductChange } from '../utils/productCache';
 import { productsAPI } from '../services/api';
 import {
   handleProductImageError,
@@ -10,8 +12,17 @@ import '../components/css/admin.css';
 
 const Admin = () => {
   const queryClient = useQueryClient();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: products = [], isLoading: loading, error: loadError, refetch: fetchProducts } = useQuery({
+    queryKey: ['products'],
+    queryFn: async ({ signal }) => (await productsAPI.getAll({ signal })).data.products,
+    staleTime: 0,
+    refetchOnWindowFocus: true
+  });
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const mutationPending = useRef(false);
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [formData, setFormData] = useState({
@@ -24,25 +35,7 @@ const Admin = () => {
     features: ''
   });
   const [error, setError] = useState('');
-  const [loadError, setLoadError] = useState('');
   const [success, setSuccess] = useState('');
-
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  const fetchProducts = async () => {
-    setLoading(true);
-    setLoadError('');
-    try {
-      const response = await productsAPI.getAll();
-      setProducts(response.data.products);
-    } catch (err) {
-      setLoadError('Unable to load products. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleInputChange = (e) => {
     setFormData({
@@ -67,6 +60,9 @@ const Admin = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (mutationPending.current) return;
+    mutationPending.current = true;
+    setSaving(true);
     setError('');
     setSuccess('');
 
@@ -78,20 +74,17 @@ const Admin = () => {
         features: formData.features.split(',').map(f => f.trim()).filter(f => f)
       };
 
-      if (editingProduct) {
-        await productsAPI.update(editingProduct._id, productData);
-        setSuccess('Product updated successfully');
-      } else {
-        await productsAPI.create(productData);
-        setSuccess('Product created successfully');
-      }
-
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['product'] });
-      fetchProducts();
+      const response = editingProduct
+        ? await productsAPI.update(editingProduct._id, productData)
+        : await productsAPI.create(productData);
+      await syncProductChange(queryClient, { product: response.data.product });
+      setSuccess(editingProduct ? 'Product updated successfully' : 'Product created successfully');
       resetForm();
     } catch {
-      setError('Unable to save the product');
+      setError('Unable to save the product. Please try again.');
+    } finally {
+      mutationPending.current = false;
+      setSaving(false);
     }
   };
 
@@ -109,17 +102,23 @@ const Admin = () => {
     setShowForm(true);
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
-      try {
-        await productsAPI.delete(id);
-        setSuccess('Product deleted successfully');
-        queryClient.invalidateQueries({ queryKey: ['products'] });
-        queryClient.invalidateQueries({ queryKey: ['product'] });
-        fetchProducts();
-      } catch (err) {
-        setError('Unable to delete the product');
-      }
+  const handleDelete = async () => {
+    if (!pendingDelete || mutationPending.current) return;
+    mutationPending.current = true;
+    setDeleting(true);
+    setDeleteError('');
+    setSuccess('');
+    try {
+      await productsAPI.delete(pendingDelete._id);
+      await syncProductChange(queryClient, { deletedId: pendingDelete._id });
+      if (editingProduct?._id === pendingDelete._id) resetForm();
+      setPendingDelete(null);
+      setSuccess('Product deleted successfully');
+    } catch {
+      setDeleteError('Unable to delete the product. Please try again.');
+    } finally {
+      mutationPending.current = false;
+      setDeleting(false);
     }
   };
 
@@ -127,11 +126,11 @@ const Admin = () => {
     return <div className="loading">Loading...</div>;
   }
 
-  if (loadError) {
+  if (loadError && products.length === 0) {
     return (
       <div className="admin-container">
         <h1>Administration Panel</h1>
-        <div className="message error" role="alert">{loadError}</div>
+        <div className="message error" role="alert">Unable to load products. Please try again.</div>
         <button type="button" onClick={fetchProducts}>Try Again</button>
       </div>
     );
@@ -146,8 +145,15 @@ const Admin = () => {
         </button>
       </div>
 
-      {error && <div className="message error">{error}</div>}
-      {success && <div className="message success">{success}</div>}
+      {error && <div className="message error" role="alert">{error}</div>}
+      {success && <div className="message success" role="status">{success}</div>}
+
+      {pendingDelete && (
+        <ConfirmDeleteDialog title="Delete product?" busy={deleting} error={deleteError}
+          onCancel={() => setPendingDelete(null)} onConfirm={handleDelete}>
+          Delete “{pendingDelete.name}”? It will be removed from the public catalog.
+        </ConfirmDeleteDialog>
+      )}
 
       {showForm && (
         <div className="product-form-card">
@@ -203,11 +209,11 @@ const Admin = () => {
                   name="image"
                   value={formData.image}
                   onChange={handleInputChange}
-                  placeholder="E.g. /assets/img/watch4.jpg"
+                  placeholder="https://example.com/watch.jpg"
                   required
                 />
                 <small style={{ color: '#666', fontSize: '0.85rem', marginTop: '4px', display: 'block' }}>
-                  Use paths such as: /assets/img/watch-name.jpg
+                  Use a public image URL or an existing uploaded image path.
                 </small>
               </div>
               <div className="form-group">
@@ -257,8 +263,8 @@ const Admin = () => {
             </div>
 
             <div className="form-actions">
-              <button type="submit" className="btn-primary">
-                {editingProduct ? 'Update' : 'Create'} Product
+              <button type="submit" className="btn-primary" disabled={saving}>
+                {saving ? 'Saving…' : editingProduct ? 'Update Product' : 'Create Product'}
               </button>
               <button type="button" className="btn-secondary" onClick={resetForm}>
                 Cancel
@@ -300,7 +306,10 @@ const Admin = () => {
                   <button className="btn-edit" onClick={() => handleEdit(product)}>
                     Edit
                   </button>
-                  <button className="btn-delete" onClick={() => handleDelete(product._id)}>
+                  <button type="button" className="btn-delete" disabled={saving} onClick={() => {
+                    setDeleteError('');
+                    setPendingDelete(product);
+                  }}>
                     Delete
                   </button>
                 </td>

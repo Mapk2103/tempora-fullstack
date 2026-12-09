@@ -14,8 +14,8 @@ import '../components/css/products.css';
 const Products = () => {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['products'],
-    queryFn: async () => {
-      const response = await productsAPI.getAll();
+    queryFn: async ({ signal }) => {
+      const response = await productsAPI.getAll({ signal });
       return response.data.products;
     },
     staleTime: 0,
@@ -76,14 +76,13 @@ const Products = () => {
           <section
             key={product._id}
             className={`product-showcase ${index % 2 ? 'product-showcase-reverse' : ''}`}
-            style={{ '--product-image': `url("${resolveProductImage(product.image)}")` }}
           >
-            <div className="product-mobile-image">
+            <div className="product-showcase-media">
               <img
                 src={resolveProductImage(product.image)}
                 onError={handleProductImageError}
                 alt={product.name}
-                loading="lazy"
+                loading={index === 0 ? 'eager' : 'lazy'}
               />
             </div>
 
