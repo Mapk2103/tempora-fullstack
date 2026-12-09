@@ -13,6 +13,7 @@ import MyQuotations from './pages/MyQuotations';
 import NotFound from './pages/NotFound';
 import ProtectedRoute from './components/ProtectedRoute';
 import Footer from './components/Footer';
+import UpdateNotice from './components/UpdateNotice';
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
       <Router>
         <div className="App">
           <Navbar />
+          <UpdateNotice />
           <Routes>
             <Route path="/" element={
               <>
